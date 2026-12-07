@@ -308,6 +308,10 @@ GoodSamples60_log2tpmf <- All_RawReadsf %>%
 # GoodSamples60_VSTB <- All_VSTB %>% 
 #   dplyr::select(all_of(GoodSampleList60))
 
+# ####################################################### #
+##################### IMPORT ALL SNPS #####################
+
+AllSNPs <- read.delim("Data/AllSamples.MTb.AllVCFs.txt")
 
 
 ###########################################################

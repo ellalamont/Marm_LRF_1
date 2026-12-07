@@ -1,0 +1,77 @@
+# Analyze the SNPs
+# E. Lamont
+# 12/7/26
+
+# Lance wants to know how many SNPs are in each lesion type
+
+# source("Import_data.R")
+
+# Plot basics
+my_plot_themes <- theme_bw() +
+  theme(panel.grid.major = element_blank(), panel.grid.minor = element_blank()) +
+  theme(legend.position = "right", legend.text=element_text(size=10),
+        legend.title = element_blank(),
+        plot.title = element_text(size=10), 
+        axis.title.x = element_blank(), 
+        axis.text.x = element_text(angle = 0, size=10, vjust=0, hjust=0.5),
+        # axis.text.x = element_text(angle = 45, size=10, vjust=1, hjust=1),
+        axis.title.y = element_text(size=10),
+        axis.text.y = element_text(size=10), 
+        plot.subtitle = element_text(size=9), 
+        plot.margin = margin(2, 2, 2, 2))
+
+
+
+# ####################################################### #
+###################### ORGANIZE DATA ######################
+
+my_SNPs <- AllSNPs
+
+# To only look at believable SNPs, start with these filters:
+# SCORE & QUAL >= 100
+# DEPTH >= 10
+# PCT_REF < 50
+
+my_SNPs <- my_SNPs %>% 
+  filter(SCORE >= 100 & QUAL >= 100) %>%
+  filter(DEPTH >= 10) %>%
+  filter(PCT_REF < 50)
+
+# ####################################################### #
+####################### COUNT SNPs ########################
+
+# Summarize how many rows are each SampleID (how many SNPs that sample has)
+SNP_Summary <- my_SNPs %>%
+  dplyr::count(SampleID, name = "SNP_count")
+  
+# ####################################################### #
+################### ADD CAVITY SCORE ######################
+
+# Removing any sample that has <60% coverage
+
+M60_SNP_Summary <- SNP_Summary %>%
+  inner_join(my_pipeSummary %>% dplyr::select(SampleID, Cavity_score), by = "SampleID")
+
+
+# ####################################################### #
+################### SNP COUNT BOXPLOT #####################
+
+plot1 <- M60_SNP_Summary %>%
+  ggplot(aes(as.factor(Cavity_score), y = SNP_count)) +
+  geom_boxplot(fill="grey", width = 0.6, outlier.size = 0.9, alpha = 0.2) + 
+  geom_point(alpha = 0.8, size = 1.2, position = position_jitter(0.2)) + 
+  labs(title = "Number of SNPs in each lesion type",
+       subtitle = "SNPs: SCORE & QUAL >= 100; DEPTH >= 10; PCT_REF < 50", 
+       x = "Lesion Type", 
+       y = "SNP number") + 
+  scale_y_continuous(limits = c(0,2800), breaks = seq(0, 2800, 500)) + 
+  stat_compare_means(method = "anova") +
+  # stat_compare_means(method = "kruskal.test") +
+  my_plot_themes
+plot1
+ggsave(plot1,
+       file = paste0("SNP_Count_v1.pdf"),
+       path = "Figures/SNPs",
+       width = 7, height = 4, units = "in")
+
+

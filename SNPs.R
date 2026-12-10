@@ -220,3 +220,66 @@ plot2
 #        path = "Figures/SNPs",
 #        width = 7, height = 4, units = "in")
  
+
+# ####################################################### #
+####################### ANIMAL ID #########################
+# 12/10/26
+
+M60_SNP_Summary <- SNP_Summary %>%
+  inner_join(GoodSamples60_pipeSummary %>% dplyr::select(SampleID, Cavity_score, Only._caseum, Only_Cellular, Days.post.treatment, Txn_Coveragef, N_Genomic, Animal_ID), by = "SampleID") %>%
+  mutate(CaseumCellular = case_when(Only_Cellular == 1 ~ "Cellular",
+                                    Only_Cellular == "H37Rv" ~ "H37Rv",
+                                    Only._caseum == 1 ~ "Caseum",
+                                    Only_Cellular == 0 & Only._caseum == 0 ~ "BothZero")) %>%
+  mutate(DrugTreated = case_when(Days.post.treatment == "untreated" ~ "Untreated",
+                                 Days.post.treatment == "H37Rv" ~ "H37Rv",
+                                 TRUE ~ "Treated")) %>%
+  mutate(SNPtoNGenomic_Ratio = SNP_count / N_Genomic)
+
+plot2 <- M60_SNP_Summary %>%
+  ggplot(aes(as.factor(Animal_ID), y = SNPtoNGenomic_Ratio)) +
+  geom_boxplot(width = 0.6, outlier.size = 0.9, alpha = 0.2) + 
+  geom_point(aes(color = Cavity_score), alpha = 0.8, size = 2, position = position_jitterdodge(jitter.width = 0.1, dodge.width = 0.6)) + 
+  labs(title = "SNP Count / N_Genomic in each animal (GoodSamples60)",
+       subtitle = "SNPs: SCORE & QUAL >= 100; DEPTH >= 10; PCT_REF < 50", 
+       x = "Animal ID", 
+       y = "SNP Count / N_Genomic") + 
+  # scale_color_manual(values = colors1) + 
+  # scale_fill_manual(values = colors1) +
+  my_plot_themes
+plot2
+# ggsave(plot2,
+#        file = paste0("GM60_SNP.ratio_AnimalID_v1.pdf"),
+#        path = "Figures/SNPs",
+#        width = 11, height = 4, units = "in")
+
+
+
+# ####################################################### #
+################### NONSYNONYMOUS SNPS ####################
+# 12/10/26
+
+my_SNPs <- AllSNPs
+my_SNPs <- my_SNPs %>% 
+  filter(SCORE >= 100 & QUAL >= 100) %>%
+  filter(DEPTH >= 10) %>%
+  filter(PCT_REF < 50)
+
+NS_SNPs <- my_SNPs %>%
+  filter(ALT_AA != "")
+
+NS_SNP_Summary <- NS_SNPs %>%
+  dplyr::count(SampleID, name = "SNP_count")
+
+M60_SNP_Summary <- NS_SNP_Summary %>%
+  inner_join(GoodSamples60_pipeSummary %>% dplyr::select(SampleID, Cavity_score, Only._caseum, Only_Cellular, Days.post.treatment, Txn_Coveragef, N_Genomic, Animal_ID), by = "SampleID") %>%
+  mutate(CaseumCellular = case_when(Only_Cellular == 1 ~ "Cellular",
+                                    Only_Cellular == "H37Rv" ~ "H37Rv",
+                                    Only._caseum == 1 ~ "Caseum",
+                                    Only_Cellular == 0 & Only._caseum == 0 ~ "BothZero")) %>%
+  mutate(DrugTreated = case_when(Days.post.treatment == "untreated" ~ "Untreated",
+                                 Days.post.treatment == "H37Rv" ~ "H37Rv",
+                                 TRUE ~ "Treated")) %>%
+  mutate(SNPtoNGenomic_Ratio = SNP_count / N_Genomic)
+
+
